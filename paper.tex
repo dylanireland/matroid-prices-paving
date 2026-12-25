@@ -1,0 +1,315 @@
+% Prices for two matroid buyers: paving matroids and small rank. Dylan Ireland, December 2026.
+% One file, the references are at the end. Compile with pdflatex, two runs.
+\documentclass[11pt,reqno]{amsart}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Prices for two matroid buyers: paving matroids and small rank}, pdfauthor={Dylan Ireland}}
+
+\setlength{\textwidth}{6.5in}
+\setlength{\textheight}{9.4in}
+\calclayout
+\raggedbottom
+\emergencystretch=1em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\numberwithin{equation}{section}
+
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\BB}{\mathcal{B}}
+\newcommand{\cl}{\mathrm{cl}}
+
+\title[Prices for two matroid buyers]{Prices for two matroid buyers: paving matroids and small rank}
+\author{Dylan Ireland}
+\date{December 2026}
+\subjclass[2020]{05B35, 90C27, 91B24}
+\keywords{matroid, paving matroid, common basis, dynamic pricing, gross substitutes, matroid intersection}
+
+\begin{document}
+
+\begin{abstract}
+Two buyers come to a shop in an unknown order. Each of them needs a basis of a matroid on the set of items, and whoever comes first takes a cheapest
+basis. D\"utting and V\'egh conjectured that the shop can choose the prices such that the other buyer always finds a basis among the remaining items,
+provided that the items can be divided between the two buyers at all. B\'erczi, Kakimura and Kobayashi proved this if one of the matroids is a partition
+matroid, or if both are strongly base orderable. We prove it if one of the matroids, or its dual, is paving. The other matroid is arbitrary. The proof
+gives a polynomial algorithm, and the forms of the conjecture with weights and with rank valuations follow in the same case. We also prove the conjecture
+if one of the buyers needs at most four items. For four items the proof rests on a finite computation. A third case, in which one matroid is given by a single upper
+bound, follows from a recent theorem of Akrami, Liu, Raj and V\'egh on equitable partitions. An example with two graphs shows why our argument for small
+rank stops at four. In general the conjecture stays open.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale=1.15]
+  \draw (0,0) -- (3,0) node[midway, below] {$AB$: 4};
+  \draw (0,0) -- (0,2) node[midway, left] {$AC$: 1};
+  \draw (0,0) -- (3,2) node[pos=0.27, above, sloped] {$AD$: 2};
+  \draw (3,0) -- (0,2) node[pos=0.27, above, sloped] {$BC$: 5};
+  \draw (3,0) -- (3,2) node[midway, right] {$BD$: 6};
+  \draw (0,2) -- (3,2) node[midway, above] {$CD$: 3};
+  \fill (0,0) circle (2pt) node[below left] {$A$};
+  \fill (3,0) circle (2pt) node[below right] {$B$};
+  \fill (0,2) circle (2pt) node[above left] {$C$};
+  \fill (3,2) circle (2pt) node[above right] {$D$};
+\end{tikzpicture}
+\caption{Six roads between four towns, with prices that work.}\label{fig:roads}
+\end{figure}
+
+A shop sells the six roads between four towns $A,B,C,D$. Roads without a common town have the same color, so there are two roads of each of three colors. The first
+buyer needs three roads that connect all four towns. The second buyer needs one road of each color. We do not know who comes first. Whoever comes first takes a cheapest
+suitable set, and the other buyer should still find a suitable set among the three remaining roads. If all prices are equal, this can fail: the first buyer may take $AB$, $BC$ and $CD$,
+and then one color is gone. With the prices in Figure~\ref{fig:roads} it works. The first buyer takes $AB$, $AC$, $AD$ for $7$, and the roads $BC$, $BD$, $CD$ have three
+different colors. The second buyer takes $AC$, $AD$, $CD$ for $6$, and the roads $AB$, $BC$, $BD$ connect all towns. Only $48$ of the $720$ orders of six different prices work.
+
+Is there always a solution? A \emph{matroid} on a finite set $S$ is given by a nonempty family of subsets of $S$, its \emph{bases}, such that for any two bases $B,B'$ and every $x\in B\setminus B'$
+there is some $y\in B'\setminus B$ for which $B-x+y=(B\setminus\{x\})\cup\{y\}$ is a basis. All bases have the same number of elements, the \emph{rank}. The sets of roads that connect all towns
+without a superfluous road are the bases of a matroid, and so are the sets with one road of each color. For $p:S\to\mathbb R$ let $p(B)=\sum_{s\in B}p(s)$.
+
+\begin{conjecture}[D\"utting and V\'egh, 2017, see {\cite[Conjecture 1.2]{BKK}}]\label{conj}
+Let $M_1$ and $M_2$ be matroids on $S$ such that $S$ is the disjoint union of a basis of $M_1$ and a basis of $M_2$. Then there is a function $p:S\to\mathbb R$ such that
+$S\setminus B$ is a basis of $M_2$ for every basis $B$ of $M_1$ with the least price $p(B)$, and $S\setminus B$ is a basis of $M_1$ for every basis $B$ of $M_2$ with the least price $p(B)$.
+\end{conjecture}
+
+This is a first step towards the question whether every market with gross substitutes valuations has optimal dynamic prices \cite{BEF,CEFF}. B\'erczi, Kakimura and Kobayashi \cite{BKK} proved
+the conjecture in two cases: if one of the two matroids is a \emph{partition matroid}, that is, a direct sum of uniform matroids, and the other one is arbitrary \cite[Theorem 1.3]{BKK}, and if both
+matroids are strongly base orderable \cite[Theorem 1.4]{BKK}. (The first arXiv version of their paper has the first result only for classes with at most two elements. The authors thank A.~Tamura for the remark that their proof works for all
+partition matroids.) The first result covers our example. They also showed that the conjecture implies two other forms, one with weights and one with rank valuations.
+
+A matroid of rank $r$ is \emph{paving} if every set of $r-1$ elements is contained in a basis. It is \emph{sparse paving} if any two sets of $r$ elements that are not bases have at most $r-2$ common
+elements. Sparse paving matroids are paving, and it is conjectured that almost all matroids are sparse paving \cite{MNWW}. The first matroid in our example is sparse paving, but not strongly base orderable. The dual $M^*$ of $M$ has
+the complements of the bases of $M$ as its bases.
+
+\begin{theorem}\label{thm:paving}
+Conjecture~\ref{conj} is true if at least one of the matroids $M_1,M_2,M_1^*,M_2^*$ is paving. The prices can be found with a number of questions to independence oracles that is polynomial in $|S|$.
+\end{theorem}
+
+\begin{theorem}\label{thm:rank}
+Conjecture~\ref{conj} is true if one of the matroids $M_1$ and $M_2$ has rank at most $4$.
+\end{theorem}
+
+In both theorems the other matroid is arbitrary. For rank at most $3$ our proof of Theorem~\ref{thm:rank} is by hand. For rank $4$ it uses a computation: $24$ small cases with at most $10$ items are excluded by two programs.
+
+\begin{theorem}\label{thm:bound}
+Conjecture~\ref{conj} is true if there are a set $H\subseteq S$ and a number $c$ such that the bases of one of the two matroids are all sets with a fixed number of elements that have at most $c$ elements in $H$.
+\end{theorem}
+
+\begin{corollary}\label{cor:forms}
+Let $M_1$ and $M_2$ be matroids on $S$. If $M_1$, $M_2$, $M_1^*$ or $M_2^*$ is paving, or if $M_1$ or $M_2$ has rank at most $4$, then the forms of the conjecture with weights and with rank valuations
+\cite[Conjectures 1.6 and 1.1]{BKK} are true for $M_1$ and $M_2$.
+\end{corollary}
+
+Without such assumptions the conjecture is open. All proofs look at two bases with as few common elements as possible, as in \cite{BKK}.
+
+\section{The digraph of two common bases}\label{sec:digraph}
+
+We put $M=M_1$ and $N=M_2^*$. Then $M$ and $N$ have a \emph{common basis}, that is, a set that is a basis of both, and Conjecture~\ref{conj} for $M_1,M_2$ says that there are \emph{good} prices for $(M,N)$ \cite[Conjecture 2.3]{BKK}: every cheapest basis of $M$ is a basis of $N$, and
+every dearest basis of $N$ is a basis of $M$. Obviously $p$ is good for $(M,N)$ if and only if $-p$ is good for $(N,M)$, and also if and only if $p$ is good for $(N^*,M^*)$. So in the proofs we can choose which of
+the matroids $M,N,M^*,N^*$ has the special property. Let $\BB(M)$ be the set of bases of $M$, let $r_M$ and $\cl_M$ be its rank function and its closure operator, and let $r$ be the common rank of $M$ and $N$.
+
+For common bases $P$ and $Q$ let $G(P,Q)$ be the digraph on $S$ with the following arcs. There is an \emph{$M$-arc} $b\to e$ for $b\in P$, $e\notin P$ with $P-b+e\in\BB(M)$, and there is an \emph{$N$-arc} $e\to b$ for
+$b\in Q$, $e\notin Q$ with $Q-b+e\in\BB(N)$. An element of $P\setminus Q$ has no incoming arc, and an element of $Q\setminus P$ has no outgoing arc. With
+\[
+  X=P\cap Q,\qquad R=S\setminus(P\cup Q)
+\]
+every directed cycle alternates between $M$-arcs from $X$ to $R$ and $N$-arcs from $R$ to $X$. This digraph and the next lemma are from \cite[Section 3]{BKK}.
+
+\begin{lemma}\label{lem:order}
+If $G(P,Q)$ has no directed cycle for some common bases $P,Q$, then there are good prices for $(M,N)$.
+\end{lemma}
+
+\begin{proof}
+Choose different prices with $p(u)<p(v)$ for every arc $u\to v$. No exchange of one element gives a basis of $M$ that is at most as expensive as $P$, so $P$ is the only cheapest basis of $M$. In the same way $Q$ is the only dearest basis of $N$. Both are common bases.
+\end{proof}
+
+We call $(P,Q)$ \emph{closest} if $|P\cap Q|$ is as small as possible among all pairs of common bases, and we write $k=|P\cap Q|$ for a closest pair. We often use the following: if $P'$ and $Q'$ are common bases, then $|P'\cap Q'|\ge k$.
+
+\begin{lemma}\label{lem:short}
+Let $b_1\to e_1\to b_2\to\dots\to b_m\to e_m\to b_1$ be a directed cycle in $G(P,Q)$ with as few elements as possible, $b_i\in X$ and $e_i\in R$. Then $P-\{b_1,\dots,b_m\}+\{e_1,\dots,e_m\}\in\BB(M)$ and
+$Q-\{b_1,\dots,b_m\}+\{e_1,\dots,e_m\}\in\BB(N)$. If $P$ is the only common basis, then $G(P,P)$ has no directed cycle.
+\end{lemma}
+
+\begin{proof}
+An additional arc between two elements of the cycle would give a shorter cycle. So between $\{b_1,\dots,b_m\}$ and $\{e_1,\dots,e_m\}$ the $M$-arcs, and also the $N$-arcs, have exactly one perfect matching, and the first statement follows from a theorem of
+Krogdahl \cite{Krogdahl}, see \cite[Theorem 39.13]{Schrijver}. If $P=Q$, then the two new sets are equal, and there is a second common basis.
+\end{proof}
+
+\section{Paving matroids}\label{sec:paving}
+
+By Section~\ref{sec:digraph} we can assume for the proof of Theorem~\ref{thm:paving} that $M$ is paving. Every set of $r-1$ elements is independent in $M$, and its closure is a hyperplane. Two different hyperplanes of $M$ have at most $r-2$ common elements, because
+$r-1$ common elements span both of them. A set of $r$ elements that is not a basis of $M$ has rank $r-1$, so it is contained in a hyperplane. We also use the symmetric exchange property of $N$: if $P$ and $T$ are bases of $N$ and $b\in P\setminus T$, then there is some $x\in T\setminus P$ such that $P-b+x$ and
+$T-x+b$ are bases of $N$.
+
+If there is only one common basis, we use Lemma~\ref{lem:short}. Otherwise let $(P,Q)$ be a closest pair. Then $P\ne Q$.
+
+\emph{Step 1. If $e\to b$ is an $N$-arc with $e\in R$ and $b\in X$, then $Q-b+e$ is not a basis of $M$, and $e$ lies in the hyperplane $K_b=\cl_M(Q-b)$.} Otherwise $Q-b+e$ is a common basis that meets $P$ in $X\setminus\{b\}$, which has $k-1$ elements. So $Q-b+e$ is contained in a hyperplane, and this is $K_b$.
+Note that $b\notin K_b$.
+
+\emph{Step 2. All $N$-arcs from $R$ to $X$ end in the same element.} Suppose that $e\to b$ and $e'\to b'$ are $N$-arcs with $b\ne b'$. The hyperplanes $K_b$ and $K_{b'}$ are different, because $b'$ lies only in the first one. Both contain the $r-2$ elements of $Q\setminus\{b,b'\}$, so they have no other common
+element. Hence $e\notin K_{b'}$ and $e'\notin K_b$. In particular $e\ne e'$, and by Step 1 neither $e\to b'$ nor $e'\to b$ is an $N$-arc. Let $Q''=(Q\setminus\{b,b'\})\cup\{e,e'\}$.
+
+The circuit of $N$ in $Q\cup\{e'\}$ contains $b'$ but not $b$, because $Q-b'+e'$ is a basis of $N$ and $Q-b+e'$ is not. So it is also the circuit of $N$ in $(Q-b+e)\cup\{e'\}$, and therefore $Q''=(Q-b+e)-b'+e'$ is a basis of $N$. If $Q''$ is not a basis of $M$, then it is contained in a hyperplane $K$. The $r-1$ elements of
+$Q''\setminus\{e'\}$ lie in $K$ and in $K_b$, so $K=K_b$, but $e'\notin K_b$. So $Q''$ is a common basis. It meets $P$ in $k-2$ elements, a contradiction.
+
+\emph{Step 3. The directed cycles.} If there is no $N$-arc from $R$ to $X$, then $G(P,Q)$ has no directed cycle, and we are done by Lemma~\ref{lem:order}. Otherwise let $b$ be the common end of these arcs, and let $L=\cl_M(P-b)$. A directed cycle has the form $b\to e\to b$ with $Q-b+e\in\BB(N)$ and $P-b+e\in\BB(M)$. By
+Step 1 and by the definition of $L$ this implies $e\in K_b\setminus L$.
+
+\emph{Step 4. A better pair.} Let $b\to e\to b$ be such a cycle. The set $P-b+e$ is a basis of $M$. It is not a basis of $N$, because otherwise it is a common basis that meets $Q$ in $X\setminus\{b\}$. The set $T=Q-b+e$ is a basis of $N$. By symmetric exchange there is some $x\in T\setminus P$ such that
+\[
+  P-b+x\in\BB(N)\qquad\text{and}\qquad Q_1=T-x+b=Q-x+e\in\BB(N).
+\]
+We have $x\ne e$, because $P-b+e\notin\BB(N)$. So $x\in Q\setminus P$. If $Q_1$ is not a basis of $M$, then it is contained in a hyperplane $K$. The $r-1$ elements of $Q_1\setminus\{b\}$ lie in $K$ and in $K_b$, so $K=K_b$, but $b\notin K_b$. So $Q_1$ is a common basis. Neither $x$ nor $e$ is in $P$, so $P\cap Q_1=X$, and $(P,Q_1)$ is
+again a closest pair. Finally $P-b+x$ is not a basis of $M$, because otherwise it is a common basis that meets $Q_1$ in the $k-1$ elements of $X\setminus\{b\}$. So $x\in L$.
+
+\emph{Step 5. The end.} All this is true for $(P,Q_1)$, too. The set $R_1=S\setminus(P\cup Q_1)=R-e+x$ contains $x$, and $Q_1-b+x=Q-b+e$ is a basis of $N$. So $x\to b$ is an $N$-arc of $G(P,Q_1)$, and by Step 2 all $N$-arcs from $R_1$ to $X$ end in the same $b$ as before. The set $L$ is the same, and $\cl_M(Q_1-b)=K_b$, because $Q_1-b$ is
+contained in $K_b$ and has $r-1$ elements. Since $e\in K_b\setminus L$ and $x\in L$, the set $(R_1\cap K_b)\setminus L$ has one element less than $(R\cap K_b)\setminus L$. We replace $Q$ by $Q_1$ and repeat Steps 3 and 4. After finitely many steps there is no directed cycle, and Lemma~\ref{lem:order} gives good prices.
+
+\emph{The algorithm.} Start with a common basis and $Q=P$. If $G(P,P)$ has a directed cycle, then a shortest one gives a second common basis by Lemma~\ref{lem:short}. Then go through the steps. Whenever the proof uses that the pair is closest, it names two common bases with fewer common elements. In this case take them and start again. This happens at most $r$ times, and between two such events Step 5 is used at most $|S|$ times. This proves
+Theorem~\ref{thm:paving}.\qed
+
+\medskip
+The paving matroid only has to be close to $M$. Let $M$ and $N$ be any matroids with a common basis, and let $M'$ be a paving matroid with $\BB(M)\subseteq\BB(M')$ and $\BB(M')\cap\BB(N)=\BB(M)\cap\BB(N)$. Then good prices for $(M',N)$ are good for $(M,N)$, because a cheapest basis of $M'$ is a common basis. There is such an $M'$ if
+no two sets of $\BB(N)\setminus\BB(M)$ have exactly $r-1$ common elements: then these sets are the only sets of $r$ elements that are not bases of $M'$, and $M'$ is sparse paving.
+
+\section{Weights and rank valuations}\label{sec:forms}
+
+\begin{proof}[Proof of Corollary~\ref{cor:forms}]
+For rank valuations, the proof of \cite[Lemma 2.6]{BKK} applies the conjecture to one pair of matroids, a minor of $M_1$ and a minor of $M_2$. Minors of paving matroids are paving, minors of duals of paving matroids are duals of paving matroids, and the rank of a minor is not larger.
+
+For weights, the proof of \cite[Theorem 1.7]{BKK} needs good prices for one pair of matroids $(\hat M,\hat N)$. The bases of $\hat M$ are the bases $B$ of $M_1$ for which $q(B)$ is largest, where $q$ is some function on $S$, and $\hat N$ arises from $M_2^*$ in the same way with another function. The
+ranks do not change, so Theorem~\ref{thm:rank} covers the case of small rank. In the other case we can assume by Section~\ref{sec:digraph} that $\hat M$ arises from a paving matroid $M$ of rank $r\ge1$ and that $\hat N$ is arbitrary. Let $T_1\subset T_2\subset\dots\subset T_m=S$ be the sets of the form $\{s:q(s)\ge t\}$, and $T_0=\emptyset$. By
+the greedy algorithm $\hat M$ is the direct sum of the matroids $(M|T_i)/T_{i-1}$. Let $a$ be the largest index with $|T_a|\le r-1$. The set $T_a$ is independent, so the first $a$ summands consist of coloops. The set $T_{a+1}$ has rank $r$ or $r-1$.
+
+If the rank is $r$, then $(M|T_{a+1})/T_a$ is a minor of $M$ and hence paving, and the later summands consist of loops. So $\hat M$ is the direct sum of a paving matroid $M_0$ on some set $S_0$, a set $F$ of coloops and a set $Z$ of loops. Every common basis contains $F$ and avoids $Z$. So $M_0$ and the matroid $N_0$ on $S_0$ with the
+bases $\{Y\subseteq S_0:Y\cup F\in\BB(\hat N)\}$ have a common basis, and by Theorem~\ref{thm:paving} there are good prices for $(M_0,N_0)$. We give the elements of $F$ a very high price and those of $Z$ a very low (negative) price. Then a cheapest basis of $\hat M$ is the union of $F$ and a cheapest basis of $M_0$, and a dearest basis of
+$\hat N$ is the union of $F$ and a dearest basis of $N_0$. So these prices are good.
+
+If the rank is $r-1$, then $M|T_{a+1}$ is uniform, because all its sets of $r-1$ elements are independent. Its minor $(M|T_{a+1})/T_a$ is uniform, too. The later summands consist of loops, except the first one with $r_M(T_i)=r$, which has rank $1$ and is the direct sum of loops and a uniform matroid. So $\hat M$ is a partition matroid, and good prices exist by
+\cite[Theorem 1.3]{BKK}. Here is the short argument from there. Let $(P,Q)$ be a closest pair and suppose that $G(P,Q)$ has a directed cycle. Take a shortest one, and let $Q'=Q-\{b_1,\dots,b_m\}+\{e_1,\dots,e_m\}$ as in Lemma~\ref{lem:short}. Since $P-b_i+e_i\in\BB(\hat M)$, the elements $b_i$ and $e_i$ lie in the same summand. So $Q'$ has as many elements in every summand as
+$Q$ and is a common basis. It has fewer elements in common with $P$ than $Q$, a contradiction.
+\end{proof}
+
+\section{A single bound}\label{sec:bound}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bound}]
+By Section~\ref{sec:digraph} we can assume that $\BB(M)$ is the family of all sets $T$ with $r$ elements and $|T\cap H|\le c$. We show that $G(P,Q)$ has no directed cycle for every closest pair $(P,Q)$. By Lemma~\ref{lem:short} we can assume $P\ne Q$. Suppose that there is a directed cycle, take a shortest one, and let $Q'=Q-\{b_1,\dots,b_m\}+\{e_1,\dots,e_m\}\in\BB(N)$ as in
+Lemma~\ref{lem:short}. It meets $P$ in $k-m$ elements, so it is not a basis of $M$, and $|Q'\cap H|>c$.
+
+If $|P\cap H|=c$, then $b_i\in H$ for all $i$ with $e_i\in H$, because $P-b_i+e_i\in\BB(M)$. So $|Q'\cap H|\le|Q\cap H|\le c$, a contradiction. So $|P\cap H|\le c-1$. Then there are $M$-arcs from every element of $P$ to every element outside $P$. So every $N$-arc from $R$ to $X$ lies in a cycle with two elements, and $m=1$. We get $|Q'\cap H|\le c+1$ and
+$|P\cap H|+|Q'\cap H|\le2c$.
+
+Let $W$ be the symmetric difference of $P$ and $Q'$. The sets $P\setminus Q'$ and $Q'\setminus P$ are disjoint bases of the matroid $N'=(N/(P\cap Q'))|W$, and their union is $W$. Akrami, Liu, Raj and V\'egh \cite[Theorem 1.1]{ALRV} proved that then $W$ can be divided into two bases of $N'$ whose numbers of elements in $H$ differ by at most one. We add $P\cap Q'$ to
+both and get two bases $P_1$ and $Q_1$ of $N$ with $P_1\cap Q_1=P\cap Q'$. The numbers $|P_1\cap H|$ and $|Q_1\cap H|$ differ by at most one, and their sum is at most $2c$. So both are at most $c$, and $P_1$ and $Q_1$ are common bases with $k-1$ common elements. This is a contradiction.
+\end{proof}
+
+\section{Small rank}\label{sec:rank}
+
+For the proof of Theorem~\ref{thm:rank} we can assume by Section~\ref{sec:digraph} that $M$ and $N$ have rank $r\le4$. Suppose that $M,N$ have a common basis, but no good prices, and that $|S|$ is as small as possible among all such pairs with rank at most $4$.
+
+\emph{Step 1. For every set $A$ with $\emptyset\ne A\ne S$ we have $r_M(A)+r_N(S\setminus A)\ge r+1$.} A common basis $T$ shows that the left side is at least $|T\cap A|+|T\setminus A|=r$. Suppose that it is equal to $r$. Then $T\cap A$ is a common basis of $M|A$ and $N/(S\setminus A)$, and $T\setminus A$ is a common basis of $M/A$ and
+$N|(S\setminus A)$. By the choice of $M,N$ both pairs have good prices. We add a large number to the prices of the elements outside $A$. Then the cheapest bases of $M$ are the unions of a cheapest basis of $M|A$ and a cheapest basis of $M/A$, and the dearest bases of $N$ are the unions of a dearest basis of $N/(S\setminus A)$ and a dearest basis of
+$N|(S\setminus A)$. So these prices are good for $(M,N)$, a contradiction.
+
+\emph{Step 2. If $|S|\ge2$, then no element lies in all common bases, and none lies in no common basis.} Let $y$ be an element of all common bases. By the matroid intersection theorem \cite[Section 41.1]{Schrijver}, applied to $S-y$, there is a set $Z\subseteq S-y$ with $r_M(Z)+r_N(S-y-Z)\le r-1$. If $Z\ne\emptyset$, then
+$r_M(Z)+r_N(S\setminus Z)\le r$. If $Z=\emptyset$, then $r_M(\{y\})+r_N(S-y)\le r$. Both contradict Step 1. The second statement is the first one for $(N^*,M^*)$. Step 1 holds for this pair as well, because $r_{N^*}(A)+r_{M^*}(S\setminus A)=|S|-2r+r_M(A)+r_N(S\setminus A)$.
+
+\emph{Step 3. $r\ge2$ and $|S|\ge r+2$.} The case $r=0$ is trivial. Let $r=1$. Give different prices between $-1$ and $1$ to the elements that are loops of neither matroid, the price $2$ to the loops of $N$ and the price $-2$ to the other loops of $M$. The cheapest basis of $M$ and the dearest basis of $N$ consist of an element that is a loop of neither matroid, so these prices are good. By duality there are
+good prices for $|S|=r+1$, and $|S|=r$ is trivial.
+
+\emph{Step 4. If $(P,Q)$ is a closest pair, then $1\le k\le r-2$.} For $k=0$ and $k=r$ the digraph $G(P,Q)$ has no directed cycle, because $X=\emptyset$ or by Lemma~\ref{lem:short}. For $k=r-1$ any two different common bases have exactly $r-1$ common elements. Then $r-1$ elements lie in all common bases, or all common bases are contained in one set of $r+1$ elements.
+Both contradict Step 2, since $r\ge2$ and $|S|\ge r+2$.
+
+\emph{Step 5. The case $k=1$.} Let $P=A\cup\{b\}$ and $Q=B\cup\{b\}$ with $|A|=|B|=r-1$. We suppose that both $G(P,Q)$ and $G(Q,P)$ have a directed cycle. As $X=\{b\}$, the cycles are $b\to e\to b$ and $b\to e'\to b$ with $e,e'\in R$, and
+\begin{equation}\label{eq:four}
+  A+e,\ B+e'\in\BB(M),\qquad B+e,\ A+e'\in\BB(N),
+\end{equation}
+where $A+e$ stands for $A\cup\{e\}$. No common basis is disjoint from $P$ or from $Q$. So $B+e$ and $A+e'$ are not bases of $M$, and $A+e$ and $B+e'$ are not bases of $N$. In particular $e\ne e'$. The set $S\setminus P$ contains no common basis, and $B$ is a common independent set of $r-1$ elements in it. By the matroid intersection theorem $S\setminus P$ is the disjoint union of two sets
+$Z_1,Z_2$ such that $B_1=B\cap Z_1$ spans $Z_1$ in $M$ and $B_2=B\cap Z_2$ spans $Z_2$ in $N$. By \eqref{eq:four} the set $B$ does not span $e$ in $N$ and does not span $e'$ in $M$. So $e\in Z_1$ and $e'\in Z_2$. In the same way we divide $S\setminus Q$ and get a partition of $A$ into $A_1$ and $A_2$. Together,
+\begin{equation}\label{eq:spans}
+  e\in\cl_M(B_1)\cap\cl_N(A_2),\qquad e'\in\cl_M(A_1)\cap\cl_N(B_2).
+\end{equation}
+By \eqref{eq:four} the elements $e$ and $e'$ are not loops, so $A_1,A_2,B_1,B_2$ are not empty.
+
+For $r=3$ each of these four sets has one element, say $A_1=\{a_1\}$, $A_2=\{a_2\}$, $B_1=\{b_1\}$, $B_2=\{b_2\}$. By \eqref{eq:spans} $e$ is parallel to $b_1$ and $e'$ is parallel to $a_1$ in $M$, and $e$ is parallel to $a_2$ and $e'$ is parallel to $b_2$ in $N$. Let
+\[
+  T_1=\{a_2,b_1,e'\},\qquad T_2=\{a_1,b_2,e\}.
+\]
+Replacing elements by parallel ones we get $A+e$ from $T_1$ and $B+e'$ from $T_2$ in $M$, and $B+e$ from $T_1$ and $A+e'$ from $T_2$ in $N$. So $T_1$ and $T_2$ are two disjoint common bases by \eqref{eq:four}, a contradiction to $k=1$. So one of the digraphs $G(P,Q)$ and $G(Q,P)$ has no directed cycle, and there are good prices by Lemma~\ref{lem:order}. This proves
+Theorem~\ref{thm:rank} for rank at most $3$.
+
+\emph{Step 6. The computation for $r=4$.} By Step 4 we have $k\in\{1,2\}$. Suppose again that $G(P,Q)$ has a directed cycle $C$ and $G(Q,P)$ has a directed cycle $C'$. They have at most $2k$ elements. We restrict both matroids to the union $S'$ of $P$, $Q$, $C$ and $C'$, which has at most $8-k+2k\le10$ elements. The restrictions have rank $4$, all their common bases are common bases of
+$M$ and $N$, and $C$ and $C'$ are cycles of their digraphs. So it is enough to show that this is impossible on $S'$. For $k=1$ the sets $A$ and $B$ have three elements, and each of $|A_1|$ and $|B_1|$ is $1$ or $2$. This gives four cases, in which we also know \eqref{eq:spans}. For $k=2$ we can choose the names of the elements such that $C$ is $0\to6\to0$ or $0\to6\to1\to7\to0$ with $X=\{0,1\}$. Then there
+are $20$ possibilities for $C'$, up to the names of new elements.
+
+In each of the $24$ cases the unknowns are whether $T$ is a basis of $M$ and whether $T$ is a basis of $N$, for all sets $T$ of four elements of $S'$. We know some of these answers, the bases satisfy the exchange axiom, and no two common bases have fewer than $k$ common elements. We found with a SAT solver that this is contradictory in all cases. The file \file{rank4.json} contains for
+each case a list of at most $473$ instances of the exchange axiom and of the condition on common bases, and a decision tree with at most $89$ branches. A decision tree asks for one answer at each node, and at the end of each branch a contradiction follows by looking at one instance at a time. Together there are $2148$ instances and $452$ branches. This completes the proof of
+Theorem~\ref{thm:rank}.\qed
+
+\subsection*{Rank five}
+We used in the proof that $G(P,Q)$ or $G(Q,P)$ has no directed cycle for every closest pair. For rank $5$ this is false. Let $M$ and $N$ be the matroids of the spanning trees of the graphs $\Gamma_M$ and $\Gamma_N$ with the vertices $1,\dots,6$ and the following $11$ edges.
+
+\begin{center}
+\begin{tabular}{lccccccccccc}
+\toprule
+edge & $b$ & $p$ & $q$ & $e$ & $s$ & $t$ & $p'$ & $q'$ & $e'$ & $s'$ & $t'$ \\
+\midrule
+ends in $\Gamma_M$ & 12 & 13 & 14 & 23 & 24 & 34 & 15 & 16 & 25 & 26 & 56 \\
+ends in $\Gamma_N$ & 12 & 24 & 13 & 13 & 24 & 23 & 26 & 15 & 15 & 26 & 25 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The sets $P=\{b,p,q,s',t'\}$ and $Q=\{b,s,t,p',q'\}$ are spanning trees of both graphs. In $\Gamma_M$ also $P-b+e$ and $Q-b+e'$ are spanning trees, and in $\Gamma_N$ also $Q-b+e$ and $P-b+e'$. So $b\to e\to b$ is a cycle in $G(P,Q)$, and $b\to e'\to b$ is a cycle in $G(Q,P)$. The pair is closest, because no two common spanning trees are disjoint. To see this, consider the two halves
+$\{p,q,e,s,t\}$ and $\{p',q',e',s',t'\}$. A common spanning tree either contains $b$ and two edges of each half, or it contains three edges of one half and two of the other. If two common spanning trees were disjoint, then in one half they would have three and two edges, and these three edges would be complementary to the two edges together with $b$. Both sets would be common
+spanning trees of the subgraphs of $\Gamma_M$ and $\Gamma_N$ with the edge $b$ and this half. But the common spanning trees of these subgraphs are $bpq$, $bpt$, $bes$, $bst$, $pet$ and $qst$ (with or without primes), and no two of them are complementary. This is not a counterexample to the conjecture. For $P=\{b,p,q,p',q'\}$ and $Q=\{b,e,s,e',s'\}$ the digraph has no directed cycle.
+
+\section{An open question}\label{sec:open}
+
+Is there for any two matroids with a common basis a closest pair $(P,Q)$ such that $G(P,Q)$ has no directed cycle? This would prove Conjecture~\ref{conj}. We do not know a pair of matroids for which it fails. In a random search over ten million pairs of matroids with $k\ge1$ and $|S|\le8$, with one program that is not part of this note, there was none. By the example above it is not enough to take an
+arbitrary closest pair and to choose the better one of its two orders. A natural next class is the class of \emph{laminar} matroids, which are given by upper bounds for the sets of a laminar family. Section~\ref{sec:bound} is the case of one set.
+
+\section{Programs}\label{sec:programs}
+
+Two programs in Python accompany this note. They need no packages, share no code and run in less than a minute. The program \file{verify.py} runs the algorithm of Section~\ref{sec:paving} on random pairs of matroids and tests the prices directly, checks all instances and all branches in \file{rank4.json}, and checks the examples. The program \file{second\_check.py} does not use this file. It excludes
+the $24$ cases for rank $4$ by its own complete search, and it tests the statements behind all theorems and the form with weights on random matroids. Theorem~\ref{thm:rank} for rank $4$ depends on these programs, all other proofs do not.
+
+\subsection*{Acknowledgments}
+The proofs, the programs and the text were made with generative AI tools under the author's direction. The author takes full responsibility for the contents.
+
+\begin{thebibliography}{9}
+\raggedright
+
+\bibitem{ALRV}
+H. Akrami, S. Liu, R. Raj, and L. A. V\'egh, Matroids are equitable, \emph{Combinatorica} \textbf{46} (2026), no.~3. We use version 2 of the preprint,
+\href{https://arxiv.org/abs/2507.12100v2}{arXiv:2507.12100v2}.
+
+\bibitem{BKK}
+K. B\'erczi, N. Kakimura, and Y. Kobayashi, Market pricing for matroid rank valuations, \emph{SIAM J. Discrete Math.} \textbf{35} (2021), 2662-2678. We use the numbers of the authors' version, EGRES technical report
+\href{https://egres.elte.hu/www/tr-21-06.html}{TR-2021-06}. First version: \href{https://arxiv.org/abs/2007.08759v1}{arXiv:2007.08759v1}.
+
+\bibitem{BEF}
+B. Berger, A. Eden, and M. Feldman, On the power and limits of dynamic pricing in combinatorial markets, in: \emph{Web and Internet Economics (WINE 2020)}, Lecture Notes in Comput. Sci. 12495, Springer, 2020, 206-219.
+
+\bibitem{CEFF}
+V. Cohen-Addad, A. Eden, M. Feldman, and A. Fiat, The invisible hand of dynamic market pricing, in: \emph{Proceedings of the 2016 ACM Conference on Economics and Computation}, 383-400.
+
+\bibitem{Krogdahl}
+S. Krogdahl, The dependence graph for bases in matroids, \emph{Discrete Math.} \textbf{19} (1977), 47-59.
+
+\bibitem{MNWW}
+D. Mayhew, M. Newman, D. Welsh, and G. Whittle, On the asymptotic proportion of connected matroids, \emph{European J. Combin.} \textbf{32} (2011), 882-890.
+
+\bibitem{Schrijver}
+A. Schrijver, \emph{Combinatorial Optimization: Polyhedra and Efficiency}, Springer, Berlin, 2003.
+
+\end{thebibliography}
+
+\end{document}

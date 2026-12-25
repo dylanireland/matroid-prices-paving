@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Prices for two matroid buyers: paving matroids and small rank"
+type: software
+authors:
+  - family-names: Ireland
+    given-names: Dylan
+version: 1.0.0
+date-released: 2026-12-24
+license: MIT
+abstract: >-
+  Two buyers come to a shop in an unknown order, each one needs a basis of a matroid on the set of items, and the first
+  one takes a cheapest basis. Duetting and Vegh conjectured in 2017 that there are always prices for which the other buyer finds a
+  basis among the remaining items, if the items can be divided between the two at all. This repository has a note that
+  proves this if one of the matroids or its dual is paving, if one of the buyers needs at most four items (the case of
+  four rests on a finite computation), and if one matroid is given by a single upper bound. In general the conjecture
+  stays open. Two programs run the algorithm on random examples and check the finite computation. Not peer
+  reviewed. The programs and the data are under the MIT License. The note and the text are under the Creative Commons Attribution 4.0
+  International License (CC BY 4.0).
+keywords:
+  - matroid
+  - paving matroid
+  - common basis
+  - dynamic pricing
+  - gross substitutes
